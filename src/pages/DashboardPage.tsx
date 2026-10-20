@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Navigate, Link } from 'react-router-dom';
+import { Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { fetchUserDashboardData } from '../services/userService';
@@ -30,6 +30,8 @@ interface DashboardOrder {
 }
 
 const DashboardPage: React.FC = () => {
+  const location = useLocation();
+  const adminAccessDenied = (location.state as { adminAccessDenied?: boolean } | null)?.adminAccessDenied;
   const { user, isAuthenticated, isLoading } = useAuth();
   const { items } = useCart();
   const [downloads, setDownloads] = useState<DashboardDownload[]>([]);
@@ -123,6 +125,11 @@ const DashboardPage: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        {adminAccessDenied && (
+          <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-sm">
+            You don&apos;t have admin access. If you were recently promoted, sign out and sign in again. Otherwise contact a platform administrator.
+          </div>
+        )}
         {/* Quick Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <div className="bg-white rounded-lg shadow-sm p-6">

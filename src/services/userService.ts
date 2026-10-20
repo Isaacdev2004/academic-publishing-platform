@@ -7,9 +7,43 @@ export async function fetchProfile(userId: string) {
     .from('profiles')
     .select('*')
     .eq('id', userId)
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
+  if (!data) return null;
+  return mapProfile(data);
+}
+
+export async function ensureUserProfile(authUser: {
+  id: string;
+  email?: string;
+  user_metadata?: Record<string, unknown>;
+}) {
+  const existing = await fetchProfile(authUser.id);
+  if (existing) return existing;
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .insert({
+      id: authUser.id,
+      name:
+        (authUser.user_metadata?.name as string | undefined) ??
+        authUser.email?.split('@')[0] ??
+        'User',
+      email: authUser.email ?? '',
+      institution: (authUser.user_metadata?.institution as string | undefined) ?? '',
+      role: (authUser.user_metadata?.role as UserRole | undefined) ?? 'reader',
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    if (error.code === '23505') {
+      const profile = await fetchProfile(authUser.id);
+      if (profile) return profile;
+    }
+    throw error;
+  }
   return mapProfile(data);
 }
 

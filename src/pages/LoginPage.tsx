@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import logo from '../assets/Pragmasam Pub logo 2.png';
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
   const { login, isLoading } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
@@ -24,9 +26,15 @@ const LoginPage: React.FC = () => {
     setError('');
     
     try {
-      const success = await login(formData.email, formData.password);
-      if (success) {
-        navigate('/dashboard');
+      const profile = await login(formData.email, formData.password);
+      if (profile) {
+        if (from && from.startsWith('/admin') && profile.role === 'admin') {
+          navigate(from, { replace: true });
+        } else if (profile.role === 'admin') {
+          navigate('/admin', { replace: true });
+        } else {
+          navigate(from && !from.startsWith('/admin') ? from : '/dashboard', { replace: true });
+        }
       } else {
         setError('Invalid email or password. Please register if you do not have an account.');
       }
