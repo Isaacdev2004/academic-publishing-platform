@@ -7,7 +7,7 @@ import {
   Menu, X, ChevronDown, User, LogOut, ShoppingCart, 
   LayoutDashboard, Search, Shield
 } from 'lucide-react';
-import logo from '../../assets/Pragmasam Pub logo 2.png';
+import logo from '../../assets/pragmasam-global-logo.png';
 
 const Header: React.FC = () => {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();

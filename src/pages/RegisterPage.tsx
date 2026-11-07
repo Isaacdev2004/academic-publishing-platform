@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { User, Mail, Lock, Building, Eye, EyeOff, CheckCircle, AlertCircle } from 'lucide-react';
 import { UserRole } from '../types';
-import logo from '../assets/Pragmasam Pub logo 2.png';
+import logo from '../assets/pragmasam-global-logo.png';
 
 const RegisterPage: React.FC = () => {
   const navigate = useNavigate();

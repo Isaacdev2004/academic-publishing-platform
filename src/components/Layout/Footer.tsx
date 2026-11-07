@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin } from 'lucide-react';
 import { subscribeNewsletter } from '../../services/settingsService';
-import logo from "../../assets/Pragmasam Pub logo 2.png";
+import logo from '../../assets/pragmasam-global-logo.png';
 
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
-import logo from '../assets/Pragmasam Pub logo 2.png';
+import logo from '../assets/pragmasam-global-logo.png';
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
