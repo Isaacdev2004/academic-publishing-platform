@@ -11,6 +11,7 @@ import {
   inputClassName,
   labelClassName,
 } from '../../components/admin/AdminUi';
+import FileUploadField from '../../components/admin/FileUploadField';
 
 const AdminSettingsPage: React.FC = () => {
   const [form, setForm] = useState<ContactSettings | null>(null);
@@ -69,6 +70,18 @@ const AdminSettingsPage: React.FC = () => {
       <AdminAlert type="error" message={error} />
 
       <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow-sm p-6 space-y-6">
+        <section>
+          <h3 className="font-['Playfair_Display'] text-lg font-semibold text-[#1A3A5C] mb-4">Branding</h3>
+          <FileUploadField
+            label="Site Logo"
+            bucket="public-assets"
+            folder="branding"
+            accept="image/*"
+            value={form.logoUrl ?? ''}
+            onChange={(url) => updateField('logoUrl', url)}
+          />
+        </section>
+
         <section>
           <h3 className="font-['Playfair_Display'] text-lg font-semibold text-[#1A3A5C] mb-4">Institution</h3>
           <div>

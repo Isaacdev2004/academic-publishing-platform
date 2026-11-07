@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingCart, ChevronRight } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
+import { formatNaira } from '../utils/currency';
 import { useCart } from '../context/CartContext';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -55,7 +56,7 @@ const BooksPage: React.FC = () => {
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute top-3 right-3 px-3 py-1 bg-[#C8922A] text-white text-sm font-bold rounded">
-                  ${book.price}
+                  {formatNaira(book.price)}
                 </div>
               </div>
               <div className="p-6 flex flex-col flex-grow">

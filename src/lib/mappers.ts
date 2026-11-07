@@ -71,6 +71,9 @@ export function mapArticle(row: Record<string, unknown>): Article {
     doi: row.doi as string | undefined,
     pdfUrl: row.pdf_url as string,
     publishedDate: row.published_date as string,
+    accessType: (row.access_type as Article['accessType']) ?? 'open',
+    price: Number(row.price ?? 0),
+    allowDownload: row.allow_download !== false,
   };
 }
 

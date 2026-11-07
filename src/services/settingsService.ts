@@ -17,6 +17,7 @@ export interface ContactSettings {
   emailSupport: string;
   officeHours: string;
   mapEmbedUrl: string;
+  logoUrl?: string;
 }
 
 const defaultContactSettings: ContactSettings = {

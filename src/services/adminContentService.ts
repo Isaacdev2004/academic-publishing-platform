@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import {
+  mapArticle,
   mapBook,
   mapJournal,
   mapNewsPost,
@@ -9,6 +10,9 @@ import {
 } from '../lib/mappers';
 import {
   AccessType,
+  Article,
+  ArticleAccessType,
+  Author,
   Book,
   Discipline,
   Journal,
@@ -563,3 +567,149 @@ export const emptyTeamMemberForm = (): TeamMember & { id: string } => ({
   bio: '',
   image: 'https://picsum.photos/seed/team/300/300',
 });
+
+export interface AdminArticleForm {
+  id: string;
+  journalId: string;
+  issueId: string;
+  title: string;
+  abstract: string;
+  pageRange: string;
+  doi: string;
+  pdfUrl: string;
+  publishedDate: string;
+  accessType: ArticleAccessType;
+  price: number;
+  allowDownload: boolean;
+}
+
+export const emptyArticleForm = (journalId: string): AdminArticleForm => ({
+  id: '',
+  journalId,
+  issueId: `${journalId}-main`,
+  title: '',
+  abstract: '',
+  pageRange: '1-10',
+  doi: '',
+  pdfUrl: '',
+  publishedDate: new Date().toISOString().split('T')[0],
+  accessType: 'open',
+  price: 0,
+  allowDownload: true,
+});
+
+function parseCommaList(text: string): string[] {
+  return text
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function authorsFromText(text: string): Author[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [name, institution = ''] = line.split('|').map((p) => p.trim());
+      return { name, institution };
+    });
+}
+
+function authorsToText(authors: Author[]) {
+  return authors.map((a) => (a.institution ? `${a.name} | ${a.institution}` : a.name)).join('\n');
+}
+
+export async function adminFetchArticlesByJournal(journalId: string): Promise<Article[]> {
+  const { data, error } = await supabase
+    .from('articles')
+    .select('*')
+    .eq('journal_id', journalId)
+    .order('published_date', { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(mapArticle);
+}
+
+async function ensureDefaultIssue(journalId: string): Promise<string> {
+  const issueId = `${journalId}-main`;
+  const { data } = await supabase.from('issues').select('id').eq('id', issueId).maybeSingle();
+  if (data) return issueId;
+
+  const { data: journal } = await supabase.from('journals').select('cover_image').eq('id', journalId).single();
+  const { error } = await supabase.from('issues').insert({
+    id: issueId,
+    journal_id: journalId,
+    volume: 1,
+    issue_number: 1,
+    year: new Date().getFullYear(),
+    cover_image: (journal?.cover_image as string) ?? 'https://picsum.photos/seed/issue/400/520',
+    season: 'General',
+  });
+  if (error) throw error;
+  return issueId;
+}
+
+export async function adminCreateArticle(
+  form: AdminArticleForm,
+  authorsText: string,
+  keywordsText: string
+): Promise<Article> {
+  const issueId = await ensureDefaultIssue(form.journalId);
+  const { data, error } = await supabase
+    .from('articles')
+    .insert({
+      id: form.id,
+      journal_id: form.journalId,
+      issue_id: issueId,
+      title: form.title,
+      authors: authorsFromText(authorsText),
+      abstract: form.abstract,
+      keywords: parseCommaList(keywordsText),
+      page_range: form.pageRange,
+      doi: form.doi || null,
+      pdf_url: form.pdfUrl,
+      published_date: form.publishedDate,
+      access_type: form.accessType,
+      price: form.price,
+      allow_download: form.allowDownload,
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return mapArticle(data);
+}
+
+export async function adminUpdateArticle(
+  id: string,
+  form: Partial<AdminArticleForm>,
+  authorsText?: string,
+  keywordsText?: string
+): Promise<Article> {
+  const { data, error } = await supabase
+    .from('articles')
+    .update({
+      ...(form.title !== undefined && { title: form.title }),
+      ...(form.abstract !== undefined && { abstract: form.abstract }),
+      ...(form.pageRange !== undefined && { page_range: form.pageRange }),
+      ...(form.doi !== undefined && { doi: form.doi || null }),
+      ...(form.pdfUrl !== undefined && { pdf_url: form.pdfUrl }),
+      ...(form.publishedDate !== undefined && { published_date: form.publishedDate }),
+      ...(form.accessType !== undefined && { access_type: form.accessType }),
+      ...(form.price !== undefined && { price: form.price }),
+      ...(form.allowDownload !== undefined && { allow_download: form.allowDownload }),
+      ...(authorsText !== undefined && { authors: authorsFromText(authorsText) }),
+      ...(keywordsText !== undefined && { keywords: parseCommaList(keywordsText) }),
+    })
+    .eq('id', id)
+    .select('*')
+    .single();
+  if (error) throw error;
+  return mapArticle(data);
+}
+
+export async function adminDeleteArticle(id: string): Promise<void> {
+  const { error } = await supabase.from('articles').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export { authorsToText };

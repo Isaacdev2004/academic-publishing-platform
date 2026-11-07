@@ -6,6 +6,7 @@ import { useContent } from '../context/ContentContext';
 import { useAuth } from '../context/AuthContext';
 import { recordDownload } from '../services/userService';
 import { getDownloadUrl } from '../services/storageService';
+import { formatNaira } from '../utils/currency';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { Discipline, PublicationType, AccessType } from '../types';
 
@@ -199,23 +200,46 @@ const JournalDetailPage: React.FC = () => {
                             </span>
                           ))}
                         </div>
-                        {isAuthenticated ? (
-                          <button
-                            type="button"
-                            onClick={() => handleDownload(article.title, article.pdfUrl, article.id)}
-                            className="flex items-center px-4 py-2 bg-[#1A3A5C] text-white text-sm font-medium rounded hover:bg-[#152C47] transition-colors"
-                          >
-                            <Download className="w-4 h-4 mr-2" />
-                            Download PDF
-                          </button>
-                        ) : (
-                          <Link
-                            to="/login"
-                            className="flex items-center px-4 py-2 bg-[#C8922A] text-white text-sm font-medium rounded hover:bg-[#B07E25] transition-colors"
-                          >
-                            Login to Download
-                          </Link>
-                        )}
+                        <div className="flex flex-wrap gap-2 justify-end">
+                          {article.accessType === 'closed' && (
+                            <span className="text-xs text-[#C8922A] font-medium self-center">
+                              {formatNaira(article.price)} · read online
+                            </span>
+                          )}
+                          {isAuthenticated ? (
+                            article.accessType === 'closed' ? (
+                              <Link
+                                to={`/articles/${article.id}/read`}
+                                className="flex items-center px-4 py-2 bg-[#C8922A] text-white text-sm font-medium rounded hover:bg-[#B07E25] transition-colors"
+                              >
+                                Read Article
+                              </Link>
+                            ) : article.allowDownload ? (
+                              <button
+                                type="button"
+                                onClick={() => handleDownload(article.title, article.pdfUrl, article.id)}
+                                className="flex items-center px-4 py-2 bg-[#1A3A5C] text-white text-sm font-medium rounded hover:bg-[#152C47] transition-colors"
+                              >
+                                <Download className="w-4 h-4 mr-2" />
+                                Download PDF
+                              </button>
+                            ) : (
+                              <Link
+                                to={`/articles/${article.id}/read`}
+                                className="flex items-center px-4 py-2 bg-[#1A3A5C] text-white text-sm font-medium rounded hover:bg-[#152C47] transition-colors"
+                              >
+                                Read Online
+                              </Link>
+                            )
+                          ) : (
+                            <Link
+                              to="/login"
+                              className="flex items-center px-4 py-2 bg-[#C8922A] text-white text-sm font-medium rounded hover:bg-[#B07E25] transition-colors"
+                            >
+                              Login to Access
+                            </Link>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}

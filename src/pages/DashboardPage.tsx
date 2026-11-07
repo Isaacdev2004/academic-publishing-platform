@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext';
 import { fetchUserDashboardData } from '../services/userService';
 import { downloadResource } from '../services/storageService';
 import { Download, BookOpen, FileText, ShoppingBag, Clock, CheckCircle, User, Book } from 'lucide-react';
+import { formatNaira } from '../utils/currency';
 
 interface DashboardDownload {
   id: string;
@@ -269,7 +270,7 @@ const DashboardPage: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-[#1A3A5C]">${order.price.toFixed(2)}</p>
+                      <p className="font-bold text-[#1A3A5C]">{formatNaira(order.price)}</p>
                       <span className="flex items-center text-green-600 text-sm">
                         <CheckCircle className="w-4 h-4 mr-1" />
                         {order.status}
@@ -355,7 +356,7 @@ const DashboardPage: React.FC = () => {
                       />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-[#1A3A5C] truncate">{item.book.title}</p>
-                        <p className="text-sm text-[#C8922A]">${item.book.price}</p>
+                        <p className="text-sm text-[#C8922A]">{formatNaira(item.book.price)}</p>
                       </div>
                     </div>
                   ))}

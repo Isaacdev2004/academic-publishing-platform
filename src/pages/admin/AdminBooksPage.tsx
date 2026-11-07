@@ -20,6 +20,7 @@ import {
   slugifyId,
 } from '../../components/admin/AdminUi';
 import FileUploadField from '../../components/admin/FileUploadField';
+import { formatNaira } from '../../utils/currency';
 
 const AdminBooksPage: React.FC = () => {
   const { refresh } = useContent();
@@ -164,7 +165,7 @@ const AdminBooksPage: React.FC = () => {
                 <td className="px-4 py-3 font-medium text-[#1A3A5C]">{book.title}</td>
                 <td className="px-4 py-3 text-gray-600">{book.author}</td>
                 <td className="px-4 py-3 text-gray-600">{book.isbn}</td>
-                <td className="px-4 py-3 text-gray-600">${book.price.toFixed(2)}</td>
+                <td className="px-4 py-3 text-gray-600">{formatNaira(book.price)}</td>
                 <td className="px-4 py-3 text-right space-x-2">
                   <button type="button" onClick={() => openEdit(book)} className="p-2 text-[#1A3A5C] hover:bg-gray-100 rounded"><Pencil className="w-4 h-4" /></button>
                   <button type="button" onClick={() => handleDelete(book)} className="p-2 text-red-600 hover:bg-red-50 rounded"><Trash2 className="w-4 h-4" /></button>

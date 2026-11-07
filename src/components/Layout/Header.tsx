@@ -1,10 +1,11 @@
-import React, { useState } from 'react'; 
+import React, { useEffect, useState } from 'react'; 
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { fetchContactSettings } from '../../services/settingsService';
 import { 
-  BookOpen, Menu, X, ChevronDown, User, LogOut, ShoppingCart, 
-  LayoutDashboard, ChevronRight, Search, Shield
+  Menu, X, ChevronDown, User, LogOut, ShoppingCart, 
+  LayoutDashboard, Search, Shield
 } from 'lucide-react';
 import logo from '../../assets/Pragmasam Pub logo 2.png';
 
@@ -13,29 +14,16 @@ const Header: React.FC = () => {
   const { totalItems } = useCart();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [journalsOpen, setJournalsOpen] = useState(false);
-  const [disciplinesOpen, setDisciplinesOpen] = useState(false);
-  const [pubTypesOpen, setPubTypesOpen] = useState(false);
+  const [publishingOpen, setPublishingOpen] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
-  const disciplines = [
-    { slug: 'theology-religious-studies', label: 'Theology & Religious Studies' },
-    { slug: 'christian-education', label: 'Christian Education' },
-    { slug: 'biblical-studies', label: 'Biblical Studies' },
-    { slug: 'church-history-missions', label: 'Church History & Missions' },
-    { slug: 'philosophy-ethics', label: 'Philosophy & Ethics' },
-    { slug: 'social-sciences', label: 'Social Sciences' },
-    { slug: 'education-pedagogy', label: 'Education & Pedagogy' },
-    { slug: 'humanities', label: 'Humanities' },
-  ];
-
-  const pubTypes = [
-    { slug: 'peer-reviewed', label: 'Peer-Reviewed Journal' },
-    { slug: 'conference-proceedings', label: 'Conference Proceedings' },
-    { slug: 'book-reviews', label: 'Book Reviews Journal' },
-    { slug: 'occasional-papers', label: 'Occasional Papers' },
-    { slug: 'thematic-issue', label: 'Thematic / Special Issue' },
-  ];
+  useEffect(() => {
+    fetchContactSettings()
+      .then((settings) => setLogoUrl(settings.logoUrl ?? null))
+      .catch(() => setLogoUrl(null));
+  }, [location.pathname]);
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -49,7 +37,7 @@ const Header: React.FC = () => {
 {/* Logo */}
 <Link to="/" className="flex items-center">
   <img
-    src={logo}
+    src={logoUrl || logo}
     alt="Pragmasam Publishing Logo"
     className="h-16 w-auto object-contain"
   />
@@ -66,139 +54,57 @@ const Header: React.FC = () => {
               Home
             </Link>
 
-            {/* Journals Dropdown */}
-            <div 
+            <div
               className="relative"
-              onMouseEnter={() => setJournalsOpen(true)}
-              onMouseLeave={() => setJournalsOpen(false)}
+              onMouseEnter={() => setPublishingOpen(true)}
+              onMouseLeave={() => setPublishingOpen(false)}
             >
               <button
                 className={`flex items-center px-4 py-2 rounded transition-colors ${
-                  location.pathname.startsWith('/journals') ? 'bg-white/10' : 'hover:bg-white/10'
+                  location.pathname.startsWith('/journals') || location.pathname.startsWith('/books')
+                    ? 'bg-white/10'
+                    : 'hover:bg-white/10'
                 }`}
               >
-                Journals <ChevronDown className="ml-1 w-4 h-4" />
+                Publishing <ChevronDown className="ml-1 w-4 h-4" />
               </button>
-              
-              {journalsOpen && (
-                <div className="absolute top-full left-0 mt-1 w-64 bg-white text-[#2E2E2E] rounded-lg shadow-xl border border-gray-100 py-2">
-                  <Link
-                    to="/journals"
-                    className="block px-4 py-2 hover:bg-[#F9F8F6] transition-colors"
-                  >
-                    All Journals
-                  </Link>
-                  <div className="relative">
-                    <button
-                      className="w-full text-left px-4 py-2 hover:bg-[#F9F8F6] transition-colors flex items-center justify-between"
-                      onMouseEnter={() => setDisciplinesOpen(true)}
-                    >
-                      By Discipline <ChevronRight className="w-4 h-4" />
-                    </button>
-                    {disciplinesOpen && (
-                      <div className="absolute left-full top-0 ml-1 w-56 bg-white text-[#2E2E2E] rounded-lg shadow-xl border border-gray-100 py-2">
-                        {disciplines.map(d => (
-                          <Link
-                            key={d.slug}
-                            to={`/journals/discipline/${d.slug}`}
-                            className="block px-4 py-2 hover:bg-[#F9F8F6] transition-colors text-sm"
-                          >
-                            {d.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <button
-                      className="w-full text-left px-4 py-2 hover:bg-[#F9F8F6] transition-colors flex items-center justify-between"
-                      onMouseEnter={() => setPubTypesOpen(true)}
-                    >
-                      By Publication Type <ChevronRight className="w-4 h-4" />
-                    </button>
-                    {pubTypesOpen && (
-                      <div className="absolute left-full top-0 ml-1 w-56 bg-white text-[#2E2E2E] rounded-lg shadow-xl border border-gray-100 py-2">
-                        {pubTypes.map(p => (
-                          <Link
-                            key={p.slug}
-                            to={`/journals/type/${p.slug}`}
-                            className="block px-4 py-2 hover:bg-[#F9F8F6] transition-colors text-sm"
-                          >
-                            {p.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <div className="border-t my-1 pt-1">
-                    <Link
-                      to="/journals/access/open-access"
-                      className="block px-4 py-2 hover:bg-[#F9F8F6] transition-colors"
-                    >
-                      Open Access
-                    </Link>
-                    <Link
-                      to="/journals/access/subscription-access"
-                      className="block px-4 py-2 hover:bg-[#F9F8F6] transition-colors"
-                    >
-                      Subscription Access
-                    </Link>
-                  </div>
+              {publishingOpen && (
+                <div className="absolute top-full left-0 mt-1 w-48 bg-white text-[#2E2E2E] rounded-lg shadow-xl border border-gray-100 py-2">
+                  <Link to="/journals" className="block px-4 py-2 hover:bg-[#F9F8F6]">Journals</Link>
+                  <Link to="/books" className="block px-4 py-2 hover:bg-[#F9F8F6]">Books</Link>
                 </div>
               )}
             </div>
 
-            <Link
-              to="/books"
-              className={`px-4 py-2 rounded transition-colors ${
-                isActive('/books') ? 'bg-white/10' : 'hover:bg-white/10'
-              }`}
+            <div
+              className="relative"
+              onMouseEnter={() => setMediaOpen(true)}
+              onMouseLeave={() => setMediaOpen(false)}
             >
-              Books
-            </Link>
+              <button
+                className={`flex items-center px-4 py-2 rounded transition-colors ${
+                  location.pathname.startsWith('/news') || location.pathname.startsWith('/training')
+                    ? 'bg-white/10'
+                    : 'hover:bg-white/10'
+                }`}
+              >
+                Media <ChevronDown className="ml-1 w-4 h-4" />
+              </button>
+              {mediaOpen && (
+                <div className="absolute top-full left-0 mt-1 w-48 bg-white text-[#2E2E2E] rounded-lg shadow-xl border border-gray-100 py-2">
+                  <Link to="/news" className="block px-4 py-2 hover:bg-[#F9F8F6]">News</Link>
+                  <Link to="/training" className="block px-4 py-2 hover:bg-[#F9F8F6]">Training</Link>
+                </div>
+              )}
+            </div>
 
-            <Link
-              to="/training"
-              className={`px-4 py-2 rounded transition-colors ${
-                isActive('/training') ? 'bg-white/10' : 'hover:bg-white/10'
-              }`}
-            >
-              Training Corner
-            </Link>
-
-            <Link
-              to="/about"
-              className={`px-4 py-2 rounded transition-colors ${
-                isActive('/about') ? 'bg-white/10' : 'hover:bg-white/10'
-              }`}
-            >
-              About
-            </Link>
-
-            <Link
-              to="/submissions"
-              className={`px-4 py-2 rounded transition-colors ${
-                isActive('/submissions') ? 'bg-white/10' : 'hover:bg-white/10'
-              }`}
-            >
+            <Link to="/submissions" className={`px-4 py-2 rounded transition-colors ${isActive('/submissions') ? 'bg-white/10' : 'hover:bg-white/10'}`}>
               Submissions
             </Link>
-
-            <Link
-              to="/news"
-              className={`px-4 py-2 rounded transition-colors ${
-                isActive('/news') ? 'bg-white/10' : 'hover:bg-white/10'
-              }`}
-            >
-              News
+            <Link to="/about" className={`px-4 py-2 rounded transition-colors ${isActive('/about') ? 'bg-white/10' : 'hover:bg-white/10'}`}>
+              About
             </Link>
-
-            <Link
-              to="/contact"
-              className={`px-4 py-2 rounded transition-colors ${
-                isActive('/contact') ? 'bg-white/10' : 'hover:bg-white/10'
-              }`}
-            >
+            <Link to="/contact" className={`px-4 py-2 rounded transition-colors ${isActive('/contact') ? 'bg-white/10' : 'hover:bg-white/10'}`}>
               Contact
             </Link>
           </nav>
@@ -297,74 +203,12 @@ const Header: React.FC = () => {
               Home
             </Link>
             
-            {/* Mobile Journals Menu */}
-            <div className="space-y-1">
-              <Link
-                to="/journals"
-                className="block px-4 py-2 rounded hover:bg-white/10"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                All Journals
-              </Link>
-              <div className="pl-4 space-y-1">
-                <p className="px-4 py-1 text-xs text-gray-400 uppercase tracking-wider">By Discipline</p>
-                {disciplines.map(d => (
-                  <Link
-                    key={d.slug}
-                    to={`/journals/discipline/${d.slug}`}
-                    className="block px-4 py-2 text-sm rounded hover:bg-white/10"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {d.label}
-                  </Link>
-                ))}
-              </div>
-              <div className="pl-4 space-y-1">
-                <p className="px-4 py-1 text-xs text-gray-400 uppercase tracking-wider">By Type</p>
-                {pubTypes.map(p => (
-                  <Link
-                    key={p.slug}
-                    to={`/journals/type/${p.slug}`}
-                    className="block px-4 py-2 text-sm rounded hover:bg-white/10"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {p.label}
-                  </Link>
-                ))}
-              </div>
-              <div className="pl-4 space-y-1">
-                <p className="px-4 py-1 text-xs text-gray-400 uppercase tracking-wider">By Access</p>
-                <Link
-                  to="/journals/access/open-access"
-                  className="block px-4 py-2 text-sm rounded hover:bg-white/10"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Open Access
-                </Link>
-                <Link
-                  to="/journals/access/subscription-access"
-                  className="block px-4 py-2 text-sm rounded hover:bg-white/10"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Subscription Access
-                </Link>
-              </div>
-            </div>
-
-            <Link
-              to="/books"
-              className="block px-4 py-2 rounded hover:bg-white/10"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Books
-            </Link>
-            <Link
-              to="/training"
-              className="block px-4 py-2 rounded hover:bg-white/10"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Training Corner
-            </Link>
+            <p className="px-4 py-1 text-xs text-gray-400 uppercase tracking-wider">Publishing</p>
+            <Link to="/journals" className="block px-4 py-2 rounded hover:bg-white/10" onClick={() => setMobileMenuOpen(false)}>Journals</Link>
+            <Link to="/books" className="block px-4 py-2 rounded hover:bg-white/10" onClick={() => setMobileMenuOpen(false)}>Books</Link>
+            <p className="px-4 py-1 text-xs text-gray-400 uppercase tracking-wider mt-2">Media</p>
+            <Link to="/news" className="block px-4 py-2 rounded hover:bg-white/10" onClick={() => setMobileMenuOpen(false)}>News</Link>
+            <Link to="/training" className="block px-4 py-2 rounded hover:bg-white/10" onClick={() => setMobileMenuOpen(false)}>Training</Link>
             <Link
               to="/about"
               className="block px-4 py-2 rounded hover:bg-white/10"
@@ -378,13 +222,6 @@ const Header: React.FC = () => {
               onClick={() => setMobileMenuOpen(false)}
             >
               Submissions
-            </Link>
-            <Link
-              to="/news"
-              className="block px-4 py-2 rounded hover:bg-white/10"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              News
             </Link>
             <Link
               to="/contact"

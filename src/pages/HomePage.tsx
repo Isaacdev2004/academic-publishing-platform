@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, GraduationCap, Newspaper, Users, Download, ChevronRight } from 'lucide-react';
 import { disciplineLabels, publicationTypeLabels, accessTypeLabels } from '../data';
 import { useContent } from '../context/ContentContext';
+import { formatNaira } from '../utils/currency';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { Discipline, PublicationType, AccessType } from '../types';
 
@@ -166,7 +167,7 @@ const HomePage: React.FC = () => {
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute top-3 right-3 px-3 py-1 bg-[#C8922A] text-white text-sm font-bold rounded">
-                    ${book.price}
+                    {formatNaira(book.price)}
                   </div>
                 </div>
                 <div className="p-6 flex flex-col flex-grow">

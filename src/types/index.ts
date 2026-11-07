@@ -54,6 +54,8 @@ export interface Issue {
   season?: string;
 }
 
+export type ArticleAccessType = 'open' | 'closed';
+
 export interface Article {
   id: string;
   issueId: string;
@@ -66,6 +68,9 @@ export interface Article {
   doi?: string;
   pdfUrl: string;
   publishedDate: string;
+  accessType: ArticleAccessType;
+  price: number;
+  allowDownload: boolean;
 }
 
 export interface Author {

@@ -11,6 +11,7 @@ import {
 } from '../services/paymentService';
 import { notifyOrderComplete } from '../services/notificationService';
 import LoadingSpinner from '../components/LoadingSpinner';
+import { formatNaira } from '../utils/currency';
 
 const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
@@ -145,14 +146,14 @@ const CheckoutPage: React.FC = () => {
                   <p className="font-medium text-[#1A3A5C]">{item.book.title}</p>
                   <p className="text-sm text-gray-600">Qty: {item.quantity}</p>
                 </div>
-                <p className="font-bold text-[#C8922A]">${(item.book.price * item.quantity).toFixed(2)}</p>
+                <p className="font-bold text-[#C8922A]">{formatNaira(item.book.price * item.quantity)}</p>
               </div>
             ))}
           </div>
 
           <div className="flex justify-between text-lg font-bold text-[#1A3A5C] border-t pt-4">
             <span>Total</span>
-            <span>${totalPrice.toFixed(2)}</span>
+            <span>{formatNaira(totalPrice)}</span>
           </div>
 
           {isDemoPaymentMode() ? (
@@ -181,7 +182,7 @@ const CheckoutPage: React.FC = () => {
             disabled={isProcessing}
             className="w-full py-3 bg-[#C8922A] text-white font-semibold rounded-lg hover:bg-[#B07E25] disabled:opacity-50"
           >
-            {isProcessing ? 'Processing...' : isDemoPaymentMode() ? 'Complete Demo Purchase' : `Pay $${totalPrice.toFixed(2)}`}
+            {isProcessing ? 'Processing...' : isDemoPaymentMode() ? 'Complete Demo Purchase' : `Pay ${formatNaira(totalPrice)}`}
           </button>
         </div>
       )}

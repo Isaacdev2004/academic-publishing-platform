@@ -36,6 +36,8 @@ import AdminTeamPage from './pages/admin/AdminTeamPage';
 import AdminContactsPage from './pages/admin/AdminContactsPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
+import AdminJournalArticlesPage from './pages/admin/AdminJournalArticlesPage';
+import ArticleReaderPage from './pages/ArticleReaderPage';
 
 function AppShell() {
   const location = useLocation();
@@ -52,6 +54,7 @@ function AppShell() {
           <Route path="/journals/type/:slug" element={<TypeJournalsPage />} />
           <Route path="/journals/access/:slug" element={<AccessJournalsPage />} />
           <Route path="/journals/:id" element={<JournalDetailPage />} />
+          <Route path="/articles/:articleId/read" element={<ArticleReaderPage />} />
           <Route path="/books" element={<BooksPage />} />
           <Route path="/books/:id" element={<BookDetailPage />} />
           <Route path="/training" element={<TrainingPage />} />
@@ -76,6 +79,7 @@ function AppShell() {
             <Route index element={<AdminDashboardPage />} />
             <Route path="accounts" element={<AdminAccountsPage />} />
             <Route path="journals" element={<AdminJournalsPage />} />
+            <Route path="journals/:journalId/articles" element={<AdminJournalArticlesPage />} />
             <Route path="books" element={<AdminBooksPage />} />
             <Route path="news" element={<AdminNewsPage />} />
             <Route path="submissions" element={<AdminSubmissionsPage />} />

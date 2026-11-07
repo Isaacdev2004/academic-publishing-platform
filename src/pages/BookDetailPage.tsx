@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Download, ChevronRight, Check, FileText } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { useCart } from '../context/CartContext';
+import { formatNaira } from '../utils/currency';
 import { useAuth } from '../context/AuthContext';
 import { getDownloadUrl } from '../services/storageService';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -103,7 +104,7 @@ const BookDetailPage: React.FC = () => {
               {/* Price and Actions */}
               <div className="mt-6 bg-white rounded-lg shadow-sm p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-3xl font-bold text-[#1A3A5C]">${book.price}</span>
+                  <span className="text-3xl font-bold text-[#1A3A5C]">{formatNaira(book.price)}</span>
                   {isAuthorOfBook && (
                     <span className="px-3 py-1 bg-green-100 text-green-800 text-sm font-medium rounded">
                       Free for Author

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, Pencil, Trash2, Search } from 'lucide-react';
 import {
   adminCreateJournal,
@@ -176,6 +177,12 @@ const AdminJournalsPage: React.FC = () => {
                   <td className="px-4 py-3 text-gray-600">{disciplineLabels[journal.discipline]}</td>
                   <td className="px-4 py-3 text-gray-600">{accessTypeLabels[journal.accessType]}</td>
                   <td className="px-4 py-3 text-right space-x-2">
+                    <Link
+                      to={`/admin/journals/${journal.id}/articles`}
+                      className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-[#C8922A] border border-[#C8922A] rounded hover:bg-[#F9F8F6]"
+                    >
+                      Articles
+                    </Link>
                     <button type="button" onClick={() => openEdit(journal)} className="p-2 text-[#1A3A5C] hover:bg-gray-100 rounded">
                       <Pencil className="w-4 h-4" />
                     </button>
