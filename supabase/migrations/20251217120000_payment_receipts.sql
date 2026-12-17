@@ -27,14 +27,17 @@ alter table public.manuscript_submissions
 
 alter table public.payment_receipts enable row level security;
 
+drop policy if exists "Users can view own payment receipts" on public.payment_receipts;
 create policy "Users can view own payment receipts"
   on public.payment_receipts for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own payment receipts" on public.payment_receipts;
 create policy "Users can insert own payment receipts"
   on public.payment_receipts for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Admins can view all payment receipts" on public.payment_receipts;
 create policy "Admins can view all payment receipts"
   on public.payment_receipts for select
   using (
@@ -44,6 +47,7 @@ create policy "Admins can view all payment receipts"
     )
   );
 
+drop policy if exists "Admins can update payment receipts" on public.payment_receipts;
 create policy "Admins can update payment receipts"
   on public.payment_receipts for update
   using (
