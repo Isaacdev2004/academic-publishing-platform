@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 
-export type PaymentMethod = 'paystack' | 'stripe' | 'demo';
+export type PaymentMethod = 'paystack' | 'stripe' | 'demo' | 'bank_transfer';
 
 export interface CheckoutItem {
   bookId: string;
@@ -8,7 +8,7 @@ export interface CheckoutItem {
 }
 
 export interface CheckoutResult {
-  mode: 'demo' | 'paystack' | 'stripe';
+  mode: 'demo' | 'paystack' | 'stripe' | 'bank_transfer';
   orderId: string;
   reference: string;
   amount: number;
@@ -53,4 +53,8 @@ export function isStripeConfigured() {
 
 export function isDemoPaymentMode() {
   return !isPaystackConfigured() && !isStripeConfigured();
+}
+
+export function isOnlinePaymentAvailable() {
+  return isPaystackConfigured() || isStripeConfigured();
 }

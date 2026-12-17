@@ -74,19 +74,26 @@ export async function submitManuscript(payload: {
   keywords: string[];
   fileUrl?: string;
   userId?: string;
+  paymentStatus?: 'not_required' | 'awaiting_verification' | 'paid' | 'rejected';
 }) {
-  const { error } = await supabase.from('manuscript_submissions').insert({
-    title: payload.title,
-    authors: payload.authors,
-    institution: payload.institution,
-    email: payload.email,
-    abstract: payload.abstract,
-    keywords: payload.keywords,
-    file_url: payload.fileUrl ?? null,
-    user_id: payload.userId ?? null,
-  });
+  const { data, error } = await supabase
+    .from('manuscript_submissions')
+    .insert({
+      title: payload.title,
+      authors: payload.authors,
+      institution: payload.institution,
+      email: payload.email,
+      abstract: payload.abstract,
+      keywords: payload.keywords,
+      file_url: payload.fileUrl ?? null,
+      user_id: payload.userId ?? null,
+      payment_status: payload.paymentStatus ?? 'not_required',
+    })
+    .select('id')
+    .single();
 
   if (error) throw error;
+  return data.id as string;
 }
 
 export async function uploadManuscriptFile(userId: string, file: File) {

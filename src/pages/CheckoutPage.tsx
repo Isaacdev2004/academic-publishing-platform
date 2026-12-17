@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CreditCard, ShoppingBag, AlertCircle, CheckCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -7,18 +7,33 @@ import {
   createCheckout,
   verifyPayment,
   isDemoPaymentMode,
+  isOnlinePaymentAvailable,
+  isPaystackConfigured,
+  isStripeConfigured,
   PaymentMethod,
 } from '../services/paymentService';
 import { notifyOrderComplete } from '../services/notificationService';
+import { fetchPaymentSettings, PaymentSettings } from '../services/paymentSettingsService';
+import {
+  getPendingReceiptForReference,
+  submitPaymentReceipt,
+  uploadPaymentReceiptFile,
+  PaymentReceipt,
+} from '../services/paymentReceiptService';
+import BankTransferPanel from '../components/payment/BankTransferPanel';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { formatNaira } from '../utils/currency';
 
 const CheckoutPage: React.FC = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { items, clearCart, totalPrice } = useCart();
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('paystack');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('bank_transfer');
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings | null>(null);
+  const [bankOrderId, setBankOrderId] = useState<string | null>(null);
+  const [bankReference, setBankReference] = useState<string | null>(null);
+  const [bankAmount, setBankAmount] = useState<number | null>(null);
+  const [existingReceipt, setExistingReceipt] = useState<PaymentReceipt | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -27,6 +42,17 @@ const CheckoutPage: React.FC = () => {
   const reference = searchParams.get('reference');
   const sessionId = searchParams.get('session_id');
   const cancelled = searchParams.get('cancelled');
+
+  useEffect(() => {
+    fetchPaymentSettings()
+      .then((s) => {
+        setPaymentSettings(s);
+        if (!s.enablePaystack && !isOnlinePaymentAvailable()) {
+          setPaymentMethod('bank_transfer');
+        }
+      })
+      .catch(() => setPaymentSettings(null));
+  }, []);
 
   useEffect(() => {
     if (reference && isAuthenticated) {
@@ -48,6 +74,13 @@ const CheckoutPage: React.FC = () => {
     }
   }, [reference, sessionId, isAuthenticated]);
 
+  useEffect(() => {
+    if (!user || !bankOrderId) return;
+    getPendingReceiptForReference(user.id, 'book_order', bankOrderId)
+      .then(setExistingReceipt)
+      .catch(() => setExistingReceipt(null));
+  }, [user, bankOrderId, success]);
+
   if (authLoading || verifyingReturn) {
     return <LoadingSpinner message="Processing checkout..." />;
   }
@@ -61,7 +94,7 @@ const CheckoutPage: React.FC = () => {
     );
   }
 
-  if (items.length === 0 && !success && !reference) {
+  if (items.length === 0 && !success && !reference && !bankOrderId) {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center px-4">
         <ShoppingBag className="w-12 h-12 text-gray-400 mb-4" />
@@ -80,7 +113,14 @@ const CheckoutPage: React.FC = () => {
         quantity: item.quantity,
       }));
 
-      const method = isDemoPaymentMode() ? 'demo' : paymentMethod;
+      let method = paymentMethod;
+      if (method === 'paystack' || method === 'stripe') {
+        if (!isOnlinePaymentAvailable()) method = 'bank_transfer';
+      }
+      if (isDemoPaymentMode() && method !== 'bank_transfer') {
+        method = 'bank_transfer';
+      }
+
       const result = await createCheckout(checkoutItems, method);
 
       if (result.mode === 'stripe' && result.checkoutUrl) {
@@ -90,6 +130,13 @@ const CheckoutPage: React.FC = () => {
 
       if (result.mode === 'paystack' && result.authorizationUrl) {
         window.location.href = result.authorizationUrl;
+        return;
+      }
+
+      if (result.mode === 'bank_transfer') {
+        setBankOrderId(result.orderId);
+        setBankReference(result.reference);
+        setBankAmount(result.amount);
         return;
       }
 
@@ -109,6 +156,24 @@ const CheckoutPage: React.FC = () => {
       setIsProcessing(false);
     }
   };
+
+  const handleReceiptUpload = async (file: File, transferReference: string) => {
+    if (!user || !bankOrderId || bankAmount == null) throw new Error('Order not ready');
+    const path = await uploadPaymentReceiptFile(user.id, file);
+    const receipt = await submitPaymentReceipt({
+      userId: user.id,
+      paymentType: 'book_order',
+      referenceId: bankOrderId,
+      amount: bankAmount,
+      receiptPath: path,
+      transferReference: transferReference || undefined,
+    });
+    setExistingReceipt(receipt);
+    clearCart();
+    setSuccess('Receipt submitted. We will verify your payment and unlock downloads after approval.');
+  };
+
+  const showBankStep = Boolean(bankOrderId && paymentSettings);
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
@@ -136,7 +201,21 @@ const CheckoutPage: React.FC = () => {
         </div>
       )}
 
-      {!success && items.length > 0 && (
+      {showBankStep && paymentSettings && (
+        <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
+          <h2 className="font-semibold text-[#1A3A5C] mb-4">Complete bank transfer</h2>
+          <BankTransferPanel
+            settings={paymentSettings}
+            amount={bankAmount ?? totalPrice}
+            referenceLabel="Order reference (use in transfer narration)"
+            referenceValue={bankReference ?? bankOrderId ?? ''}
+            existingReceipt={existingReceipt}
+            onSubmitReceipt={handleReceiptUpload}
+          />
+        </div>
+      )}
+
+      {!success && !showBankStep && items.length > 0 && (
         <div className="bg-white rounded-lg shadow-sm p-6 space-y-6">
           <div className="divide-y">
             {items.map((item) => (
@@ -156,25 +235,47 @@ const CheckoutPage: React.FC = () => {
             <span>{formatNaira(totalPrice)}</span>
           </div>
 
-          {isDemoPaymentMode() ? (
-            <div className="p-4 bg-blue-50 border border-blue-200 text-blue-900 text-sm rounded-lg">
-              Payment API keys are not configured yet. Checkout will run in demo mode and complete your order without charging a card.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <h3 className="font-semibold text-gray-700 flex items-center gap-2">
-                <CreditCard className="w-5 h-5" /> Payment Method
-              </h3>
+          <div className="space-y-3">
+            <h3 className="font-semibold text-gray-700 flex items-center gap-2">
+              <CreditCard className="w-5 h-5" /> Payment Method
+            </h3>
+            <label className="flex items-center p-3 border rounded-lg cursor-pointer border-[#C8922A]/50 bg-[#FFF9F0]">
+              <input
+                type="radio"
+                checked={paymentMethod === 'bank_transfer'}
+                onChange={() => setPaymentMethod('bank_transfer')}
+                className="mr-3"
+              />
+              Bank transfer + upload receipt (recommended)
+            </label>
+            {isOnlinePaymentAvailable() && paymentSettings?.enablePaystack && isPaystackConfigured() && (
               <label className="flex items-center p-3 border rounded-lg cursor-pointer">
-                <input type="radio" checked={paymentMethod === 'paystack'} onChange={() => setPaymentMethod('paystack')} className="mr-3" />
-                Paystack (Nigerian Cards)
+                <input
+                  type="radio"
+                  checked={paymentMethod === 'paystack'}
+                  onChange={() => setPaymentMethod('paystack')}
+                  className="mr-3"
+                />
+                Paystack (card)
               </label>
+            )}
+            {isOnlinePaymentAvailable() && isStripeConfigured() && (
               <label className="flex items-center p-3 border rounded-lg cursor-pointer">
-                <input type="radio" checked={paymentMethod === 'stripe'} onChange={() => setPaymentMethod('stripe')} className="mr-3" />
+                <input
+                  type="radio"
+                  checked={paymentMethod === 'stripe'}
+                  onChange={() => setPaymentMethod('stripe')}
+                  className="mr-3"
+                />
                 Stripe (International)
               </label>
-            </div>
-          )}
+            )}
+            {isDemoPaymentMode() && (
+              <p className="text-sm text-gray-600 p-3 bg-gray-50 rounded-lg">
+                Online card payments are not configured. Use bank transfer and upload your receipt below.
+              </p>
+            )}
+          </div>
 
           <button
             type="button"
@@ -182,7 +283,11 @@ const CheckoutPage: React.FC = () => {
             disabled={isProcessing}
             className="w-full py-3 bg-[#C8922A] text-white font-semibold rounded-lg hover:bg-[#B07E25] disabled:opacity-50"
           >
-            {isProcessing ? 'Processing...' : isDemoPaymentMode() ? 'Complete Demo Purchase' : `Pay ${formatNaira(totalPrice)}`}
+            {isProcessing
+              ? 'Processing...'
+              : paymentMethod === 'bank_transfer'
+                ? 'Continue to bank transfer'
+                : `Pay ${formatNaira(totalPrice)}`}
           </button>
         </div>
       )}

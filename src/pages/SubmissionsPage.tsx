@@ -1,8 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FileText, Upload, CheckCircle, BookOpen, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { submitManuscript, uploadManuscriptFile } from '../services/userService';
 import { notifyManuscriptSubmission } from '../services/notificationService';
+import { fetchPaymentSettings, PaymentSettings } from '../services/paymentSettingsService';
+import {
+  getPendingReceiptForReference,
+  submitPaymentReceipt,
+  uploadPaymentReceiptFile,
+  PaymentReceipt,
+} from '../services/paymentReceiptService';
+import BankTransferPanel from '../components/payment/BankTransferPanel';
+import { formatNaira } from '../utils/currency';
 
 const SubmissionsPage: React.FC = () => {
   const { user } = useAuth();
@@ -17,8 +26,18 @@ const SubmissionsPage: React.FC = () => {
   });
   const [file, setFile] = useState<File | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [submissionId, setSubmissionId] = useState<string | null>(null);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings | null>(null);
+  const [manuscriptReceipt, setManuscriptReceipt] = useState<PaymentReceipt | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetchPaymentSettings().then(setPaymentSettings).catch(() => setPaymentSettings(null));
+  }, []);
+
+  const processingFee = paymentSettings?.manuscriptProcessingFee ?? 0;
+  const feeRequired = processingFee > 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +50,7 @@ const SubmissionsPage: React.FC = () => {
         fileUrl = await uploadManuscriptFile(user.id, file);
       }
 
-      await submitManuscript({
+      const id = await submitManuscript({
         title: formData.title,
         authors: formData.authors,
         institution: formData.institution,
@@ -40,7 +59,12 @@ const SubmissionsPage: React.FC = () => {
         keywords: formData.keywords.split(',').map((k) => k.trim()).filter(Boolean),
         fileUrl,
         userId: user?.id,
+        paymentStatus: feeRequired ? 'awaiting_verification' : 'not_required',
       });
+      setSubmissionId(id);
+      if (feeRequired && user) {
+        setManuscriptReceipt(await getPendingReceiptForReference(user.id, 'manuscript', id));
+      }
 
       await notifyManuscriptSubmission({
         title: formData.title,
@@ -80,11 +104,40 @@ const SubmissionsPage: React.FC = () => {
             Thank You for Your Submission
           </h2>
           <p className="text-gray-600 mb-8">
-            Your manuscript has been successfully submitted. Our editorial team will review 
-            your submission and contact you within 2-4 weeks regarding the peer review status.
+            Your manuscript has been successfully submitted.
+            {feeRequired
+              ? ' Please complete the processing fee via bank transfer below. Editorial review begins after payment is verified.'
+              : ' Our editorial team will review your submission and contact you within 2-4 weeks regarding the peer review status.'}
           </p>
+          {feeRequired && paymentSettings && submissionId && user && (
+            <div className="text-left mb-8">
+              <BankTransferPanel
+                settings={paymentSettings}
+                amount={processingFee}
+                referenceLabel="Submission reference"
+                referenceValue={submissionId}
+                existingReceipt={manuscriptReceipt}
+                onSubmitReceipt={async (file, transferReference) => {
+                  const path = await uploadPaymentReceiptFile(user.id, file);
+                  const receipt = await submitPaymentReceipt({
+                    userId: user.id,
+                    paymentType: 'manuscript',
+                    referenceId: submissionId,
+                    amount: processingFee,
+                    receiptPath: path,
+                    transferReference: transferReference || undefined,
+                  });
+                  setManuscriptReceipt(receipt);
+                }}
+              />
+            </div>
+          )}
           <button
-            onClick={() => setSubmitted(false)}
+            onClick={() => {
+              setSubmitted(false);
+              setSubmissionId(null);
+              setManuscriptReceipt(null);
+            }}
             className="px-6 py-3 bg-[#1A3A5C] text-white font-semibold rounded hover:bg-[#152C47] transition-colors"
           >
             Submit Another Manuscript
@@ -216,6 +269,11 @@ const SubmissionsPage: React.FC = () => {
               <h2 className="font-['Playfair_Display'] text-2xl font-bold text-[#1A3A5C] mb-6">
                 Submit Manuscript
               </h2>
+              {feeRequired && (
+                <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+                  A processing fee of {formatNaira(processingFee)} applies. After you submit, transfer to our bank account and upload your receipt for admin approval.
+                </p>
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 {error && (

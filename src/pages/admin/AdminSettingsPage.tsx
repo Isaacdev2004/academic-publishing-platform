@@ -5,6 +5,12 @@ import {
   updateContactSettings,
   ContactSettings,
 } from '../../services/settingsService';
+import {
+  defaultPaymentSettings,
+  fetchPaymentSettings,
+  updatePaymentSettings,
+  PaymentSettings,
+} from '../../services/paymentSettingsService';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import {
   AdminAlert,
@@ -15,8 +21,10 @@ import FileUploadField from '../../components/admin/FileUploadField';
 
 const AdminSettingsPage: React.FC = () => {
   const [form, setForm] = useState<ContactSettings | null>(null);
+  const [paymentForm, setPaymentForm] = useState<PaymentSettings>(defaultPaymentSettings);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingPayment, setIsSavingPayment] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
@@ -24,7 +32,9 @@ const AdminSettingsPage: React.FC = () => {
     setIsLoading(true);
     setError('');
     try {
-      setForm(await fetchContactSettings());
+      const [contact, payment] = await Promise.all([fetchContactSettings(), fetchPaymentSettings()]);
+      setForm(contact);
+      setPaymentForm(payment);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load settings');
     } finally {
@@ -185,6 +195,101 @@ const AdminSettingsPage: React.FC = () => {
         >
           <Save className="w-4 h-4" />
           {isSaving ? 'Saving...' : 'Save Settings'}
+        </button>
+      </form>
+
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setIsSavingPayment(true);
+          setError('');
+          try {
+            await updatePaymentSettings(paymentForm);
+            setSuccessMessage('Payment settings saved.');
+            setTimeout(() => setSuccessMessage(''), 3000);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Failed to save payment settings');
+          } finally {
+            setIsSavingPayment(false);
+          }
+        }}
+        className="bg-white rounded-lg shadow-sm p-6 space-y-6"
+      >
+        <section>
+          <h3 className="font-['Playfair_Display'] text-lg font-semibold text-[#1A3A5C] mb-4">
+            Bank transfer & payments
+          </h3>
+          <p className="text-sm text-gray-600 mb-4">
+            Shown when users pay for books, journal articles, or manuscript fees via bank transfer.
+          </p>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClassName}>Account name</label>
+              <input
+                className={inputClassName}
+                required
+                value={paymentForm.bankAccountName}
+                onChange={(e) => setPaymentForm((p) => ({ ...p, bankAccountName: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className={labelClassName}>Bank name</label>
+              <input
+                className={inputClassName}
+                required
+                value={paymentForm.bankName}
+                onChange={(e) => setPaymentForm((p) => ({ ...p, bankName: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className={labelClassName}>Account number</label>
+              <input
+                className={inputClassName}
+                required
+                value={paymentForm.bankAccountNumber}
+                onChange={(e) => setPaymentForm((p) => ({ ...p, bankAccountNumber: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className={labelClassName}>Manuscript processing fee (NGN, 0 = free)</label>
+              <input
+                type="number"
+                min={0}
+                className={inputClassName}
+                value={paymentForm.manuscriptProcessingFee}
+                onChange={(e) =>
+                  setPaymentForm((p) => ({ ...p, manuscriptProcessingFee: Number(e.target.value) || 0 }))
+                }
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelClassName}>Payment instructions</label>
+              <textarea
+                className={inputClassName}
+                rows={3}
+                value={paymentForm.paymentInstructions}
+                onChange={(e) => setPaymentForm((p) => ({ ...p, paymentInstructions: e.target.value }))}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={paymentForm.enablePaystack}
+                  onChange={(e) => setPaymentForm((p) => ({ ...p, enablePaystack: e.target.checked }))}
+                />
+                Show Paystack card option at checkout (when API keys are configured)
+              </label>
+            </div>
+          </div>
+        </section>
+        <button
+          type="submit"
+          disabled={isSavingPayment}
+          className="w-full py-2.5 bg-[#1A3A5C] text-white font-medium rounded-lg hover:bg-[#152C47] disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          <Save className="w-4 h-4" />
+          {isSavingPayment ? 'Saving...' : 'Save payment settings'}
         </button>
       </form>
     </div>

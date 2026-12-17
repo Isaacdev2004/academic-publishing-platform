@@ -14,6 +14,7 @@ import {
   Mail,
   ShoppingBag,
   Settings,
+  Landmark,
 } from 'lucide-react';
 
 const adminNavItems = [
@@ -27,6 +28,7 @@ const adminNavItems = [
   { to: '/admin/team', label: 'Team', icon: UsersRound, end: false },
   { to: '/admin/contacts', label: 'Contacts', icon: Mail, end: false },
   { to: '/admin/orders', label: 'Orders', icon: ShoppingBag, end: false },
+  { to: '/admin/payments', label: 'Payment receipts', icon: Landmark, end: false },
   { to: '/admin/settings', label: 'Settings', icon: Settings, end: false },
 ];
 

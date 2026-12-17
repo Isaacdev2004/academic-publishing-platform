@@ -4,7 +4,15 @@ import { ChevronRight, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useContent } from '../context/ContentContext';
 import { getDownloadUrl } from '../services/storageService';
-import { purchaseArticleAccess, userHasArticleAccess } from '../services/articlePurchaseService';
+import { userHasArticleAccess } from '../services/articlePurchaseService';
+import { fetchPaymentSettings, PaymentSettings } from '../services/paymentSettingsService';
+import {
+  getPendingReceiptForReference,
+  submitPaymentReceipt,
+  uploadPaymentReceiptFile,
+  PaymentReceipt,
+} from '../services/paymentReceiptService';
+import BankTransferPanel from '../components/payment/BankTransferPanel';
 import { formatNaira } from '../utils/currency';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -17,10 +25,15 @@ const ArticleReaderPage: React.FC = () => {
   const [loadError, setLoadError] = useState('');
   const [hasAccess, setHasAccess] = useState(false);
   const [checkingAccess, setCheckingAccess] = useState(true);
-  const [isPurchasing, setIsPurchasing] = useState(false);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings | null>(null);
+  const [articleReceipt, setArticleReceipt] = useState<PaymentReceipt | null>(null);
 
   const article = articles.find((a) => a.id === articleId);
   const journal = article ? journals.find((j) => j.id === article.journalId) : undefined;
+
+  useEffect(() => {
+    fetchPaymentSettings().then(setPaymentSettings).catch(() => setPaymentSettings(null));
+  }, []);
 
   useEffect(() => {
     if (!article || !user) {
@@ -35,7 +48,11 @@ const ArticleReaderPage: React.FC = () => {
         return;
       }
       try {
-        setHasAccess(await userHasArticleAccess(user.id, article.id));
+        const access = await userHasArticleAccess(user.id, article.id);
+        setHasAccess(access);
+        if (!access) {
+          setArticleReceipt(await getPendingReceiptForReference(user.id, 'article', article.id));
+        }
       } catch {
         setHasAccess(false);
       } finally {
@@ -68,19 +85,27 @@ const ArticleReaderPage: React.FC = () => {
     return null;
   }
 
-  const handlePurchase = async () => {
-    if (!user) return;
-    setIsPurchasing(true);
-    try {
-      await purchaseArticleAccess(user.id, article.id, article.price);
-      setHasAccess(true);
-      await refresh();
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Payment failed');
-    } finally {
-      setIsPurchasing(false);
-    }
+  const handleArticleReceipt = async (file: File, transferReference: string) => {
+    if (!user || !article) throw new Error('Not signed in');
+    const path = await uploadPaymentReceiptFile(user.id, file);
+    const receipt = await submitPaymentReceipt({
+      userId: user.id,
+      paymentType: 'article',
+      referenceId: article.id,
+      amount: article.price,
+      receiptPath: path,
+      transferReference: transferReference || undefined,
+    });
+    setArticleReceipt(receipt);
+    setLoadError('');
+    await refresh();
   };
+
+  useEffect(() => {
+    if (articleReceipt?.status === 'approved') {
+      setHasAccess(true);
+    }
+  }, [articleReceipt]);
 
   return (
     <div className="min-h-screen bg-[#F9F8F6]">
@@ -106,21 +131,27 @@ const ArticleReaderPage: React.FC = () => {
         {checkingAccess ? (
           <LoadingSpinner message="Checking access..." />
         ) : !hasAccess ? (
-          <div className="bg-white rounded-lg shadow-sm p-8 text-center max-w-lg mx-auto">
-            <Lock className="w-12 h-12 text-[#C8922A] mx-auto mb-4" />
-            <h2 className="font-semibold text-[#1A3A5C] text-xl mb-2">Payment required to read</h2>
-            <p className="text-gray-600 text-sm mb-6">
-              This article is closed access. Pay once to read it on the website (no download).
-            </p>
-            <button
-              type="button"
-              disabled={isPurchasing}
-              onClick={handlePurchase}
-              className="px-6 py-3 bg-[#C8922A] text-white font-semibold rounded-lg hover:bg-[#B07E25] disabled:opacity-50"
-            >
-              {isPurchasing ? 'Processing...' : `Pay ${formatNaira(article.price)} to read`}
-            </button>
-            {loadError && <p className="text-red-600 text-sm mt-4">{loadError}</p>}
+          <div className="bg-white rounded-lg shadow-sm p-8 max-w-xl mx-auto">
+            <div className="text-center mb-6">
+              <Lock className="w-12 h-12 text-[#C8922A] mx-auto mb-4" />
+              <h2 className="font-semibold text-[#1A3A5C] text-xl mb-2">Payment required to read</h2>
+              <p className="text-gray-600 text-sm">
+                Transfer {formatNaira(article.price)} to our bank account and upload your receipt. Access is granted after admin verification.
+              </p>
+            </div>
+            {paymentSettings ? (
+              <BankTransferPanel
+                settings={paymentSettings}
+                amount={article.price}
+                referenceLabel="Article reference"
+                referenceValue={article.id}
+                existingReceipt={articleReceipt}
+                onSubmitReceipt={handleArticleReceipt}
+              />
+            ) : (
+              <LoadingSpinner message="Loading payment details..." />
+            )}
+            {loadError && <p className="text-red-600 text-sm mt-4 text-center">{loadError}</p>}
           </div>
         ) : loadError ? (
           <p className="text-red-600 text-center">{loadError}</p>

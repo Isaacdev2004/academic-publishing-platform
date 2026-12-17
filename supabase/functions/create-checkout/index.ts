@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
 
     const { items, paymentMethod } = (await req.json()) as {
       items: CheckoutItem[];
-      paymentMethod: 'paystack' | 'stripe' | 'demo';
+      paymentMethod: 'paystack' | 'stripe' | 'demo' | 'bank_transfer';
     };
 
     if (!items?.length) return jsonResponse({ error: 'Cart is empty' }, 400);
@@ -64,8 +64,9 @@ Deno.serve(async (req) => {
     const appUrl = Deno.env.get('APP_URL') ?? 'http://localhost:5173';
 
     let effectiveMethod = paymentMethod;
-    if (paymentMethod === 'paystack' && !paystackKey) effectiveMethod = 'demo';
-    if (paymentMethod === 'stripe' && !stripeKey) effectiveMethod = 'demo';
+    if (paymentMethod === 'paystack' && !paystackKey) effectiveMethod = 'bank_transfer';
+    if (paymentMethod === 'stripe' && !stripeKey) effectiveMethod = 'bank_transfer';
+    if (paymentMethod === 'demo' && !paystackKey && !stripeKey) effectiveMethod = 'bank_transfer';
 
     const { error: orderError } = await service.from('orders').insert({
       id: orderId,
@@ -91,9 +92,19 @@ Deno.serve(async (req) => {
       provider: effectiveMethod,
       provider_reference: reference,
       amount: totalAmount,
-      currency: 'USD',
+      currency: 'NGN',
       status: 'pending',
     });
+
+    if (effectiveMethod === 'bank_transfer') {
+      return jsonResponse({
+        mode: 'bank_transfer',
+        orderId,
+        reference,
+        amount: totalAmount,
+        message: 'Transfer to the published bank account and upload your receipt on this page.',
+      });
+    }
 
     if (effectiveMethod === 'demo') {
       return jsonResponse({

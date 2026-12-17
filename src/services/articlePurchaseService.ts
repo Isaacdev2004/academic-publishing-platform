@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { userHasApprovedArticlePayment } from './paymentReceiptService';
 
 export async function userHasArticleAccess(userId: string, articleId: string): Promise<boolean> {
   const { data, error } = await supabase
@@ -9,7 +10,8 @@ export async function userHasArticleAccess(userId: string, articleId: string): P
     .maybeSingle();
 
   if (error) throw error;
-  return !!data;
+  if (data) return true;
+  return userHasApprovedArticlePayment(userId, articleId);
 }
 
 export async function purchaseArticleAccess(

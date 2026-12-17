@@ -36,6 +36,7 @@ import AdminTeamPage from './pages/admin/AdminTeamPage';
 import AdminContactsPage from './pages/admin/AdminContactsPage';
 import AdminOrdersPage from './pages/admin/AdminOrdersPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
+import AdminPaymentReceiptsPage from './pages/admin/AdminPaymentReceiptsPage';
 import AdminJournalArticlesPage from './pages/admin/AdminJournalArticlesPage';
 import ArticleReaderPage from './pages/ArticleReaderPage';
 
@@ -87,6 +88,7 @@ function AppShell() {
             <Route path="team" element={<AdminTeamPage />} />
             <Route path="contacts" element={<AdminContactsPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="payments" element={<AdminPaymentReceiptsPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
           </Route>
         </Routes>
